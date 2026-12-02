@@ -919,10 +919,10 @@ noncomputable local instance uliftTransAlgebra :
     Algebra (ULift.{u} BaseField2) (ULift.{v} TransField2) :=
   RingHom.toAlgebra
     { toFun := fun c => ULift.up (algebraMap BaseField2 TransField2 (ULift.down c))
-      map_one' := ULift.ext _ _ (map_one _)
-      map_mul' := fun a b => ULift.ext _ _ (map_mul _ (ULift.down a) (ULift.down b))
-      map_zero' := ULift.ext _ _ (map_zero _)
-      map_add' := fun a b => ULift.ext _ _ (map_add _ (ULift.down a) (ULift.down b)) }
+      map_one' := congr_arg ULift.up (map_one _)
+      map_mul' := fun a b => congr_arg ULift.up (map_mul _ (ULift.down a) (ULift.down b))
+      map_zero' := congr_arg ULift.up (map_zero _)
+      map_add' := fun a b => congr_arg ULift.up (map_add _ (ULift.down a) (ULift.down b)) }
 
 lemma isAlgClosed_ulift {F : Type} [Field F] [IsAlgClosed F] :
     IsAlgClosed (ULift.{u} F) :=
@@ -986,9 +986,9 @@ theorem mathoverflow_503569 :
           invFun := fun x => ULift.up (σ.symm x.down)
           left_inv := fun x => by ext; simp
           right_inv := fun x => by ext; simp
-          map_mul' := fun x y => ULift.ext _ _ (map_mul σ x.down y.down)
-          map_add' := fun x y => ULift.ext _ _ (map_add σ x.down y.down)
-          commutes' := fun c => ULift.ext _ _ (σ.commutes c.down) }
+          map_mul' := fun x y => congr_arg ULift.up (map_mul σ x.down y.down)
+          map_add' := fun x y => congr_arg ULift.up (map_add σ x.down y.down)
+          commutes' := fun c => congr_arg ULift.up (σ.commutes c.down) }
       left_inv := fun _ => by ext; rfl
       right_inv := fun _ => by ext; rfl
       map_mul' := fun _ _ => by ext; rfl }

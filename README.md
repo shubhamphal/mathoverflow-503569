@@ -7,20 +7,20 @@ of transcendental Galois groups"*, November 2025), together with a standalone AM
 ## Main Results
 
 Let $K / k$ be a transcendental extension of algebraically closed fields and
-$G = \operatorname{Aut}(K / k) = (K \simeq_{\mathrm{a}}[k] K)$. MathOverflow 503569 asks whether $G$
-possesses any proper subgroup of finite index, with particular emphasis on $\operatorname{char}(k) > 0$.
+$G = \mathrm{Aut}(K / k) = (K \simeq_{\mathrm{a}}[k] K)$. MathOverflow 503569 asks whether $G$
+possesses any proper subgroup of finite index, with particular emphasis on $\mathrm{char}(k) > 0$.
 We construct the *relative inseparable-degree index*
 $$\nu(\sigma) = v_p\bigl([F_0 F_\sigma : F_0]_i\bigr) - v_p\bigl([F_0 F_\sigma : F_\sigma]_i\bigr) \in \mathbb{Z}$$
 for any finitely generated subextension $F_0 = k(S)$ with $K / F_0$ algebraic, and prove:
 
 1. **`Mathoverflow503569.exists_surjective_hom_to_int`**: For every prime $p$, every field $k$ of
    characteristic $p$ (in particular $k = \overline{\mathbb{F}_p}$ or any algebraically closed field
-   of characteristic $p$), and $K = \overline{k(t)} = \operatorname{AlgebraicClosure}(\operatorname{RatFunc} k)$,
-   there exists a surjective group homomorphism $(K \simeq_{\mathrm{a}}[k] K) \to^* \operatorname{Multiplicative} \mathbb{Z}$
-   (since any lift $\sigma_0 \in \operatorname{Aut}(K / k)$ of $t \mapsto t^p$ satisfies $\nu(\sigma_0) = -1$).
+   of characteristic $p$), and $K = \overline{k(t)} = \mathrm{AlgebraicClosure}(\mathrm{RatFunc} k)$,
+   there exists a surjective group homomorphism $(K \simeq_{\mathrm{a}}[k] K) \to^* \mathrm{Multiplicative} \mathbb{Z}$
+   (since any lift $\sigma_0 \in \mathrm{Aut}(K / k)$ of $t \mapsto t^p$ satisfies $\nu(\sigma_0) = -1$).
 2. **`Mathoverflow503569.exists_normal_subgroup_of_index`** and
    **`Mathoverflow503569.exists_proper_finiteIndex_normal_subgroup`**: For every $n \ge 1$,
-   $\operatorname{Aut}(K / k)$ has a normal subgroup of exact finite index $n$ (proper for all $n \ge 2$).
+   $\mathrm{Aut}(K / k)$ has a normal subgroup of exact finite index $n$ (proper for all $n \ge 2$).
 3. **`Mathoverflow503569.mathoverflow_503569`**: Universe-polymorphic (`universe u v`) resolution of
    MathOverflow 503569.
 
