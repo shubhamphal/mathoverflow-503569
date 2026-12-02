@@ -1,0 +1,340 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{array,booktabs}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage[dvipsnames]{xcolor}
+\usepackage[colorlinks=true,linkcolor=MidnightBlue,citecolor=MidnightBlue,urlcolor=MidnightBlue,
+  pdftitle={Finite-Index Subgroups of Automorphism Groups of Transcendental Field Extensions in Positive Characteristic},
+  pdfsubject={MathOverflow Question 503569}]{hyperref}
+
+\setlength{\textwidth}{6.1in}
+\setlength{\textheight}{8.5in}
+\calclayout
+
+\numberwithin{equation}{section}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\F}{\mathbb{F}}
+\DeclareMathOperator{\Aut}{Aut}
+\DeclareMathOperator{\charac}{char}
+\DeclareMathOperator{\trdeg}{tr.deg}
+
+\definecolor{formalgray}{HTML}{4F5B66}
+\newcommand{\lcode}[1]{\texttt{#1}}
+\newcommand{\formalref}[1]{%
+  \leavevmode\par\nobreak\vskip 2pt\noindent
+  {\footnotesize\raggedright\color{formalgray}\textup{[Lean~4: #1]}\par}%
+  \nobreak\vskip 3pt\noindent\ignorespaces}
+\newcommand{\leandecl}[2]{\lcode{#1}~\textup{(l.~#2)}}
+
+\title[Finite-Index Subgroups of Transcendental Galois Groups]{Finite-Index Subgroups of Automorphism Groups of Transcendental Field Extensions in Positive Characteristic}
+
+\author{Shubham Milind Phal}
+\author{Gemini (Google DeepMind)}
+
+\date{December 2026}
+
+\subjclass[2020]{Primary 12F20, 12F15; Secondary 20E07, 68V20}
+\keywords{Field automorphisms, transcendental extensions, inseparable degree, partial Frobenius automorphism, finite-index subgroups, MathOverflow 503569, formal verification, Lean 4}
+
+\begin{document}
+
+\begin{abstract}
+Let $K / k$ be a transcendental field extension with both $k$ and $K$ algebraically closed, and let $G = \Aut(K / k)$ denote the abstract group of field automorphisms of $K$ fixing $k$ pointwise. Answering a question posed on MathOverflow (Question~503569), we show that in every prime characteristic $p > 0$ such groups can possess proper normal subgroups of arbitrary finite index. More precisely, whenever $K / k$ is a field extension of characteristic $p$ that is algebraic over a finitely generated subextension $F_0 = k(S)$, we construct a canonical group homomorphism $\nu : \Aut(K / k) \to \Z$, defined by the $p$-adic inseparable-degree difference
+\[
+  \nu(\sigma) = v_p\bigl([F_0 \cdot \sigma(F_0) : F_0]_i\bigr)
+              - v_p\bigl([F_0 \cdot \sigma(F_0) : \sigma(F_0)]_i\bigr).
+\]
+When $K = \overline{k(t)}$ is an algebraic closure of a rational function field over any field $k$ of characteristic $p$ (in particular any algebraically closed field such as $k = \overline{\F_p}$), lifting the partial Frobenius endomorphism $t \mapsto t^p$ yields an automorphism $\sigma_0 \in \Aut(K / k)$ with $\nu(\sigma_0) = -1$. Hence $\nu$ is surjective, and the preimages $\nu^{-1}(n\Z)$ furnish normal subgroups of $\Aut(K / k)$ of exact finite index $n$ for every integer $n \ge 1$ (and proper for every $n \ge 2$). The same mechanism applies in every finite positive transcendence degree, in sharp contrast to Lascar's simplicity theorem in characteristic zero and infinite transcendence degree. All main theorems have been formally verified in Lean~4 against Mathlib using only standard axioms.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}\label{sec:intro}
+
+Let $K / k$ be a transcendental extension of algebraically closed fields, and let $G \coloneqq \Aut(K / k)$ be the group of all field automorphisms of $K$ that restrict to the identity on $k$, viewed as an abstract group. By extending permutations and scalings of transcendence bases to $K$, the fixed field $K^G$ equals $k$. Moreover, if $H \le G$ is any subgroup of finite index, then every $x \in K^H$ has finite $G$-orbit (at most $[G : H]$ elements, constant on left cosets of $H$), so the elementary symmetric polynomials in the $G$-orbit of $x$ lie in $K^G = k$; hence $x$ is algebraic over the algebraically closed field $k$, forcing $x \in k$ and $K^H = k$. Because infinite transcendental extensions lack a Galois correspondence between all abstract subgroups of $G$ and intermediate fields, however, the equality $K^H = k$ does not force $H = G$.
+
+This motivates the following question raised on MathOverflow~\cite{MO503569}:
+
+\medskip
+\noindent\textbf{Question} (MathOverflow~503569~\cite{MO503569})\textbf{.}
+\emph{Suppose that $K / k$ is a transcendental field extension with both fields algebraically closed (with primary interest in the case $\charac(k) > 0$), and let $G = \Aut(K / k)$. Does $G$ have any proper subgroups of finite index?}
+\medskip
+
+In characteristic zero and infinite transcendence degree, classical work of Lascar~\cite{La92,La97} (see also Evans and Lascar~\cite{EL97} and Rovinsky~\cite{Ro07}) shows that $\Aut(\C / \overline{\Q})$---and more generally $\Aut(K / k)$ for an algebraically closed extension of characteristic zero of countable or uncountable infinite transcendence degree, modulo bounded-support considerations---is in fact a \emph{simple} group, and therefore has no proper nontrivial normal subgroups at all, let alone proper subgroups of finite index.
+
+In positive characteristic $p > 0$ and finite positive transcendence degree, the situation changes completely. Although every automorphism of $K$ is invertible, an automorphism $\sigma \in \Aut(K / k)$ need not carry a transcendence basis $S$ of $K / k$ to a subset generating the \emph{same} degree of inseparability: for instance, the map $t \mapsto t^p$ embeds $k(t)$ onto the proper subfield $k(t^p) \subsetneq k(t)$ of purely inseparable degree $p$, yet extends to a genuine automorphism of the algebraic closure $K = \overline{k(t)}$ because $K$ is simultaneously an algebraic closure of $k(t)$ and of $k(t^p)$. Measuring the asymmetry between the inseparable degrees $[F_0 \cdot \sigma(F_0) : F_0]_i$ and $[F_0 \cdot \sigma(F_0) : \sigma(F_0)]_i$ produces a canonical nontrivial homomorphism $\Aut(K / k) \twoheadrightarrow \Z$.
+
+\subsection{Main results}
+Our first result answers MathOverflow~503569 in the affirmative (equivalently, refutes the assertion that every finite-index subgroup of $\Aut(K / k)$ equals $\Aut(K / k)$ for every transcendental extension $K / k$ of algebraically closed fields).
+
+\begin{theorem}[Existence of proper finite-index subgroups]\label{thm:mo}
+\formalref{\leandecl{Mathoverflow503569.mathoverflow\_\allowbreak{}503569}{948}}
+There exists a transcendental field extension $K / k$ with both $k$ and $K$ algebraically closed (in particular, $k = \overline{\F_p}$ and $K = \overline{k(t)}$ for any prime $p$) such that $\Aut(K / k)$ contains a proper subgroup of finite index. Consequently, it is not true that for every transcendental extension $K / k$ of algebraically closed fields and every finite-index subgroup $H \le \Aut(K / k)$ one has $H = \Aut(K / k)$.
+\end{theorem}
+
+Theorem~\ref{thm:mo} follows from a general structural construction valid for any prime $p$ and any field $k$ of characteristic $p$ (without requiring $k$ to be algebraically closed). Recall that for an algebraic field extension $M / L$, the \emph{separable closure} $L^{\mathrm{sep}}_M$ is the intermediate field of elements of $M$ separable over $L$, and the \emph{inseparable degree} is $[M : L]_i \coloneqq [M : L^{\mathrm{sep}}_M]$ (understood as a positive integer whenever $[M : L] < \infty$). For a prime $p$ and a positive integer $m$, we write $v_p(m) \in \N$ for the exponent of $p$ in the prime factorization of $m$. Given two intermediate fields $L_1, L_2$ of $K / k$, we write $L_1 L_2 = L_1 \vee L_2$ for their compositum in $K$, and for $\sigma \in \Aut(K / k)$ and a finite set $S \subseteq K$ we write $k(S)$ for the intermediate field generated by $S$ over $k$.
+
+\begin{theorem}[Relative inseparable-degree homomorphism]\label{thm:hom}
+\formalref{\leandecl{Mathoverflow503569.relInsepVal}{243}, \leandecl{Mathoverflow503569.relInsepVal\_\allowbreak{}eq\_\allowbreak{}of\_\allowbreak{}le}{251}, \leandecl{Mathoverflow503569.relInsepHom}{284}}
+Let $K / k$ be a field extension, let $p$ be a prime, and let $S \subseteq K$ be a finite subset such that $K$ is algebraic over $F_0 \coloneqq k(S)$. For each $\sigma \in \Aut(K / k)$, put $F_\sigma \coloneqq \sigma(F_0) = k(\sigma(S))$. Then:
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em]
+  \item Both extensions $F_0 F_\sigma / F_0$ and $F_0 F_\sigma / F_\sigma$ are finite, and for every intermediate field $M$ of $K / k$ finitely generated over $k$ with $F_0 F_\sigma \subseteq M$,
+  \begin{equation}\label{eq:nu-ambient}
+    \nu_{p,S}(\sigma)
+    \coloneqq v_p\bigl([F_0 F_\sigma : F_0]_i\bigr) - v_p\bigl([F_0 F_\sigma : F_\sigma]_i\bigr)
+    = v_p\bigl([M : F_0]_i\bigr) - v_p\bigl([M : F_\sigma]_i\bigr).
+  \end{equation}
+  \item The map $\nu_{p,S} : \Aut(K / k) \to (\Z, +)$ is a group homomorphism (independent of the choice of finite subset $S \subseteq K$ with $K / k(S)$ algebraic).
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Surjectivity onto $\Z$ via partial Frobenius]\label{thm:surj}
+\formalref{\leandecl{Mathoverflow503569.exists\_\allowbreak{}surjective\_\allowbreak{}hom\_\allowbreak{}to\_\allowbreak{}int}{853}}
+Let $p$ be a prime, let $k$ be any field of characteristic $p$, and let $K = \overline{k(t)}$ be an algebraic closure of the rational function field $k(t)$ in one indeterminate. Then $K / k$ is transcendental and the homomorphism $\nu_{p,\{t\}} : \Aut(K / k) \to (\Z, +)$ is surjective. Specifically, the $k$-algebra endomorphism $k(t) \to k(t)$ sending $t \mapsto t^p$ extends to an automorphism $\sigma_0 \in \Aut(K / k)$ satisfying $\nu_{p,\{t\}}(\sigma_0) = -1$.
+\end{theorem}
+
+\begin{corollary}[Normal subgroups of every finite index]\label{cor:index-n}
+\formalref{\leandecl{Mathoverflow503569.exists\_\allowbreak{}normal\_\allowbreak{}subgroup\_\allowbreak{}of\_\allowbreak{}index}{873}, \leandecl{Mathoverflow503569.exists\_\allowbreak{}proper\_\allowbreak{}finiteIndex\_\allowbreak{}normal\_\allowbreak{}subgroup}{893}}
+Under the hypotheses of Theorem~\ref{thm:surj}, for every integer $n \ge 1$ the group $\Aut(K / k)$ possesses a normal subgroup $H_n$ of exact finite index $[\Aut(K / k) : H_n] = n$. In particular, for every $n \ge 2$, the subgroup $H_n$ is a proper normal subgroup of finite index $n$, and the abelianization of $\Aut(K / k)$ surjects onto $\Z$.
+\end{corollary}
+
+\begin{remark}[Scope, higher finite transcendence degree, and the infinite-dimensional case]\label{rem:scope}
+Two aspects of the dependence on $(k, K)$ deserve explicit emphasis:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+  \item \emph{Arbitrary finite positive transcendence degree in characteristic $p > 0$.} If $K / k$ is any extension of algebraically closed fields of prime characteristic $p$ with finite transcendence degree $d = \trdeg_k(K) \ge 1$, then picking a transcendence basis $S = \{t_1, \ldots, t_d\}$ identifies $K$ with $\overline{k(t_1, \ldots, t_d)}$ and yields the homomorphism $\nu_{p,S} : \Aut(K / k) \to \Z$ of Theorem~\ref{thm:hom}. Writing $k' \coloneqq k(t_1, \ldots, t_{d-1})$ and $K = \overline{k'(t_d)}$, Theorem~\ref{thm:surj} applied over $k'$ produces an automorphism $\sigma_0 \in \Aut(K / k') \le \Aut(K / k)$ fixing $t_1, \ldots, t_{d-1}$ and mapping $t_d \mapsto t_d^p$, so $\sigma_0(F_0) = k(t_1, \ldots, t_{d-1}, t_d^p) \subsetneq F_0 = k'(t_d)$ has $[F_0 : \sigma_0(F_0)]_i = p$ and $\nu_{p,S}(\sigma_0) = -1$. Thus $\nu_{p,S} : \Aut(K / k) \twoheadrightarrow \Z$ is surjective---and $\Aut(K / k)$ has proper normal subgroups of every finite index $n \ge 2$---for \emph{every} extension $K / k$ of algebraically closed fields with $\charac(k) = p > 0$ and $1 \le \trdeg_k(K) < \infty$. (Notice also that the \emph{full} relative Frobenius lift $t_j \mapsto t_j^p$ for all $1 \le j \le d$ has $\nu_{p,S}$-value $-d$, whereas the global Frobenius $x \mapsto x^p$ has $\nu_{p,S}$-value $-d$ when $k = \F_p$ and restricts to an automorphism of $k = \overline{\F_p}$ that does not fix $k$ pointwise.)
+  \item \emph{Characteristic zero and infinite transcendence degree.} In characteristic zero, $[M : L]_i = 1$ identically, so $\nu_{p,S}$ vanishes; for $d = 1$ in characteristic zero, whether $\Aut(\overline{k(t)} / k)$ is simple or possesses finite-index subgroups is governed by different geometric phenomena, while for infinite transcendence degree $\Aut(\C / \overline{\Q})$ is simple~\cite{La92,La97}. Likewise, when $\trdeg_k(K) = \infty$ in characteristic $p > 0$ (a specific subcase mentioned by the proposer in a follow-up comment on~\cite{MO503569}, with $k = \overline{\F_p}$), $K$ is no longer algebraic over any finitely generated subextension $F_0$, so the commensurator index~\eqref{eq:nu-ambient} does not directly extend (a coordinate-wise partial Frobenius on infinitely many variables would have infinite index, and a single-variable partial Frobenius can be absorbed by shifting along an infinite sequence of independent transcendentals). While Theorem~\ref{thm:mo} completely resolves Question~503569 as stated (showing that $\trdeg_k(K) = \infty$ is essential for any negative answer, even over $k = \overline{\F_p}$), the infinite-transcendence-degree case over $\overline{\F_p}$ remains a distinct problem (cf.~\cite{EL97,La92,La97}).
+\end{enumerate}
+\end{remark}
+
+Group-theoretically, $\nu_{p,S}$ is the additive modular character associated with the commensurated family of finitely generated subfields $F \subseteq K$ over which $K$ is algebraic, built from the inseparable degree (compare Rovinsky~\cite{Ro07}). Note that one could equally well form the full-degree index $\log [M : F_0] - \log [M : F_\sigma] \in \log(\Q_{>0})$, which splits as a product of the separable-degree ratio and $p^{\nu_{p,S}(\sigma)}$; working directly with $[M : L]_i$ and its $p$-adic valuation lands canonically in $\Z$ and immediately detects the non-unimodularity of the partial Frobenius lift $\sigma_0$, for which $[F_0 : \sigma_0(F_0)]_s = 1$ and $[F_0 : \sigma_0(F_0)]_i = p$.
+
+\section{The Relative Inseparable-Degree Homomorphism}\label{sec:hom}
+
+Throughout this section, let $K / k$ be an arbitrary field extension and let $p$ be a prime. All intermediate fields are understood as subextensions $k \subseteq L \subseteq K$.
+
+\begin{lemma}[Tower law and automorphism invariance for inseparable exponents]\label{lem:insep}
+\formalref{\leandecl{Mathoverflow503569.interInsepDeg\_\allowbreak{}refl}{77}, \leandecl{Mathoverflow503569.interInsepDeg\_\allowbreak{}mul}{89}, \leandecl{Mathoverflow503569.interInsepDeg\_\allowbreak{}ne\_\allowbreak{}zero}{101}, \leandecl{Mathoverflow503569.insepExp\_\allowbreak{}add}{110}, \leandecl{Mathoverflow503569.interInsepDeg\_\allowbreak{}map}{122}, \leandecl{Mathoverflow503569.insepExp\_\allowbreak{}map}{155}}
+For intermediate fields $L \subseteq M$ of $K / k$, set $e_p(M / L) \coloneqq v_p([M : L]_i) \in \N$.
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2.2em]
+  \item $[L : L]_i = 1$ and $e_p(L / L) = 0$.
+  \item If $L \subseteq M \subseteq N$ are intermediate fields such that $K / L$ is algebraic and $[M : L], [N : M] < \infty$, then $[N : L]_i = [M : L]_i \cdot [N : M]_i \ge 1$ and
+  \[
+    e_p(N / L) = e_p(M / L) + e_p(N / M).
+  \]
+  \item For every $\sigma \in \Aut(K / k)$ and $L \subseteq M$, we have $[\sigma(M) : \sigma(L)]_i = [M : L]_i$ and $e_p(\sigma(M) / \sigma(L)) = e_p(M / L)$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Part~(a) is immediate since $L^{\mathrm{sep}}_L = L$. In part~(b), $M / L$ is algebraic (as a subextension of $K / L$), so multiplicativity of inseparable degree in algebraic towers gives $[N : L]_i = [M : L]_i [N : M]_i$. Because $[M : L] < \infty$, the subextension $M / L^{\mathrm{sep}}_M$ is also finite-dimensional, so $[M : L]_i = [M : L^{\mathrm{sep}}_M] \ge 1$, and similarly $[N : M]_i \ge 1$. Applying the additivity of $v_p$ on nonzero natural numbers yields $e_p(N / L) = e_p(M / L) + e_p(N / M)$. In part~(c), $\sigma$ restricts to field isomorphisms $e_L : L \xrightarrow{\sim} \sigma(L)$ and $e_M : M \xrightarrow{\sim} \sigma(M)$ compatible with the inclusions $L \hookrightarrow M$ and $\sigma(L) \hookrightarrow \sigma(M)$, which carry $L^{\mathrm{sep}}_M$ isomorphically onto $\sigma(L)^{\mathrm{sep}}_{\sigma(M)}$ and hence preserve the inseparable degree and its $p$-adic valuation.
+\end{proof}
+
+\begin{lemma}[Algebraicity transport and finite dimensionality]\label{lem:findim}
+\formalref{\leandecl{Mathoverflow503569.isAlgebraic\_\allowbreak{}map}{161}, \leandecl{Mathoverflow503569.finiteDimensional\_\allowbreak{}of\_\allowbreak{}le\_\allowbreak{}adjoin\_\allowbreak{}finset}{183}, \leandecl{Mathoverflow503569.adjoin\_\allowbreak{}sup\_\allowbreak{}adjoin}{229}, \leandecl{Mathoverflow503569.map\_\allowbreak{}adjoin\_\allowbreak{}finset}{234}}
+Let $L \subseteq K$ be an intermediate field with $K / L$ algebraic.
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2.2em]
+  \item For every $\sigma \in \Aut(K / k)$, the extension $K / \sigma(L)$ is algebraic.
+  \item If $M = k(S_M)$ for a finite subset $S_M \subseteq K$ and $L \subseteq M$, then $[M : L] < \infty$.
+  \item For finite subsets $S_1, S_2 \subseteq K$ and $\sigma \in \Aut(K / k)$, we have $k(S_1) k(S_2) = k(S_1 \cup S_2)$ and $\sigma(k(S_1)) = k(\sigma(S_1))$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) Given $x \in K$, choose a nonzero polynomial $P \in L[X]$ with $P(\sigma^{-1}(x)) = 0$. Applying $\sigma$ to the coefficients of $P$ produces a nonzero polynomial $P^\sigma \in \sigma(L)[X]$ (as $\sigma|_L : L \xrightarrow{\sim} \sigma(L)$ is injective) satisfying $P^\sigma(x) = \sigma(P(\sigma^{-1}(x))) = 0$.
+
+(b) Since $k \subseteq L \subseteq M$ and $S_M \subseteq M$, the intermediate field $L(S_M) \subseteq M$ contains $k$ and $S_M$, so $M = k(S_M) \subseteq L(S_M)$ and hence $M = L(S_M)$. Every $s \in S_M$ is algebraic over $L$ (as $K / L$ is algebraic), and adjoining finitely many algebraic elements yields a finite extension $[L(S_M) : L] < \infty$.
+
+(c) Both identities follow immediately from the universal property of field adjunction.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:hom}]
+Set $F_0 = k(S)$ and $F_\sigma = \sigma(F_0) = k(\sigma(S))$ for $\sigma \in \Aut(K / k)$.
+
+(i) By Lemma~\ref{lem:findim}(c), the compositum $F_0 F_\sigma = k(S \cup \sigma(S))$ is finitely generated over $k$. Since $K / F_0$ is algebraic by assumption and $K / F_\sigma$ is algebraic by Lemma~\ref{lem:findim}(a), Lemma~\ref{lem:findim}(b) shows that $[F_0 F_\sigma : F_0] < \infty$ and $[F_0 F_\sigma : F_\sigma] < \infty$. Moreover, $K / F_0 F_\sigma$ is algebraic because $F_0 \subseteq F_0 F_\sigma \subseteq K$. If $M = k(S_M)$ is any finitely generated intermediate field containing $F_0 F_\sigma$, then $[M : F_0 F_\sigma] < \infty$ by Lemma~\ref{lem:findim}(b), so applying Lemma~\ref{lem:insep}(b) to the two towers $F_0 \subseteq F_0 F_\sigma \subseteq M$ and $F_\sigma \subseteq F_0 F_\sigma \subseteq M$ yields
+\[
+  e_p(M / F_0) = e_p(F_0 F_\sigma / F_0) + e_p(M / F_0 F_\sigma), \qquad
+  e_p(M / F_\sigma) = e_p(F_0 F_\sigma / F_\sigma) + e_p(M / F_0 F_\sigma).
+\]
+Subtracting cancels $e_p(M / F_0 F_\sigma)$ and gives~\eqref{eq:nu-ambient}.
+
+(ii) For $\sigma = \mathrm{id}_K$, we have $F_{\mathrm{id}} = F_0$; taking $M = F_0$ in~\eqref{eq:nu-ambient} and using Lemma~\ref{lem:insep}(a) gives $\nu_{p,S}(\mathrm{id}_K) = e_p(F_0 / F_0) - e_p(F_0 / F_0) = 0$.
+
+Now let $\sigma, \tau \in \Aut(K / k)$, and consider the triple compositum
+\[
+  M \coloneqq F_0 F_\sigma F_{\sigma\tau} = k\bigl(S \cup \sigma(S) \cup (\sigma\tau)(S)\bigr),
+\]
+which is finitely generated over $k$ by the finite set $S_M \coloneqq S \cup \sigma(S) \cup (\sigma\tau)(S)$ and contains $F_0$, $F_\sigma$, and $F_{\sigma\tau}$. Applying~\eqref{eq:nu-ambient} to $\sigma\tau$ and to $\sigma$ inside $M$ gives
+\begin{align}
+  \nu_{p,S}(\sigma\tau) &= e_p(M / F_0) - e_p(M / F_{\sigma\tau}), \label{eq:hom-1}\\
+  \nu_{p,S}(\sigma)     &= e_p(M / F_0) - e_p(M / F_\sigma). \label{eq:hom-2}
+\end{align}
+Next put $M' \coloneqq \sigma^{-1}(M) = k(\sigma^{-1}(S_M))$. Since $F_\sigma \subseteq M$ and $F_{\sigma\tau} = \sigma(F_\tau) \subseteq M$, applying $\sigma^{-1}$ yields $F_0 \subseteq M'$ and $F_\tau \subseteq M'$, so~\eqref{eq:nu-ambient} applied to $\tau$ inside $M'$ gives
+\begin{equation}\label{eq:hom-3}
+  \nu_{p,S}(\tau) = e_p(M' / F_0) - e_p(M' / F_\tau).
+\end{equation}
+Because $\sigma(M') = M$, $\sigma(F_0) = F_\sigma$, and $\sigma(F_\tau) = F_{\sigma\tau}$, Lemma~\ref{lem:insep}(c) gives
+\[
+  e_p(M' / F_0) = e_p(M / F_\sigma), \qquad
+  e_p(M' / F_\tau) = e_p(M / F_{\sigma\tau}).
+\]
+Substituting these two equalities into~\eqref{eq:hom-3} and adding~\eqref{eq:hom-2} yields~\eqref{eq:hom-1}, i.e.\ $\nu_{p,S}(\sigma\tau) = \nu_{p,S}(\sigma) + \nu_{p,S}(\tau)$.
+
+Finally, if $\widetilde{S} \subseteq K$ is any other finite set with $K / \widetilde{F}_0$ algebraic ($\widetilde{F}_0 = k(\widetilde{S})$), set $N = k(S \cup \widetilde{S} \cup \sigma(S) \cup \sigma(\widetilde{S}))$; then by Lemma~\ref{lem:insep}(b),(c),
+\begin{align*}
+  e_p(N / F_0) - e_p(N / \widetilde{F}_0)
+  &= e_p(F_0 \widetilde{F}_0 / F_0) - e_p(F_0 \widetilde{F}_0 / \widetilde{F}_0) \\
+  &= e_p(F_\sigma \widetilde{F}_\sigma / F_\sigma) - e_p(F_\sigma \widetilde{F}_\sigma / \widetilde{F}_\sigma)
+   = e_p(N / F_\sigma) - e_p(N / \widetilde{F}_\sigma),
+\end{align*}
+and rearranging gives $\nu_{p,S}(\sigma) = \nu_{p,\widetilde{S}}(\sigma)$. (In Lean, the multiplicative target \lcode{Multiplicative $\Z$} is used so that $\nu_{p,S}$ has type \lcode{(K $\simeq_{\mathrm{a}}$[k] K) $\to^*$ Multiplicative $\Z$}.)
+\end{proof}
+
+\section{Lifting Partial Frobenius and Finite-Index Subgroups}\label{sec:frob}
+
+Let $p$ be a prime, let $k$ be a field of characteristic $p$, let $F = k(X)$ be the rational function field over $k$ (the fraction field of the polynomial ring $k[X]$), and let $K = \overline{F}$ be an algebraic closure of $F$. Write $\iota : F \hookrightarrow K$ for the canonical $k$-algebra embedding and $t \coloneqq \iota(X) \in K$.
+
+\begin{lemma}[Transcendence and generation by $t$]\label{lem:trans}
+\formalref{\leandecl{Mathoverflow503569.not\_\allowbreak{}isAlgebraic\_\allowbreak{}transClosure}{368}, \leandecl{Mathoverflow503569.adjoin\_\allowbreak{}transGen\_\allowbreak{}eq\_\allowbreak{}range}{395}, \leandecl{Mathoverflow503569.isAlgebraic\_\allowbreak{}adjoin\_\allowbreak{}transGen}{427}}
+The extension $K / k$ is not algebraic, the intermediate field $F_0 \coloneqq k(t) \subseteq K$ equals $\iota(F)$, and $K$ is algebraic over $F_0$.
+\end{lemma}
+
+\begin{proof}
+If $P \in k[X]$ satisfies $P(t) = 0$ in $K$, then injectivity of $\iota$ and of $k[X] \hookrightarrow F$ gives $P = 0$; hence $t$ is not algebraic over $k$ and $K / k$ is not algebraic. Clearly $t = \iota(X) \in \iota(F)$, so $F_0 \subseteq \iota(F)$; conversely, every fraction $P(X)/Q(X) \in F$ ($Q \neq 0$) maps to $P(t)/Q(t) \in F_0$, giving $F_0 = \iota(F)$. Since $K$ is algebraic over $F$, transporting annihilating polynomials along $\iota : F \xrightarrow{\sim} F_0$ shows that $K$ is algebraic over $F_0$.
+\end{proof}
+
+\begin{lemma}[Partial Frobenius endomorphism and its lift]\label{lem:lift}
+\formalref{\leandecl{Mathoverflow503569.ratFuncPartFrob}{452}, \leandecl{Mathoverflow503569.ratFuncPartFrob\_\allowbreak{}X}{490}, \leandecl{Mathoverflow503569.X\_\allowbreak{}notMem\_\allowbreak{}partFrob\_\allowbreak{}fieldRange}{497}, \leandecl{Mathoverflow503569.exists\_\allowbreak{}partFrobAut}{794}}
+There exists a unique $k$-algebra endomorphism $\varphi : F \to F$ such that $\varphi(P(X)) = P(X^p)$ for all $P \in k[X]$. Its image $L \coloneqq \varphi(F) = k(X^p) \subseteq F$ does not contain $X$, and there exists an automorphism $\sigma_0 \in \Aut(K / k)$ such that $\sigma_0(t) = t^p$.
+\end{lemma}
+
+\begin{proof}
+For every nonzero polynomial $Q \in k[X]$, the composition $Q(X^p)$ is nonzero: if $\deg Q = 0$ then $Q(X^p) = Q \neq 0$, while if $\deg Q \ge 1$ then $\deg(Q(X^p)) = p \deg Q \ge p > 0$. By the universal property of localization for $F = \mathrm{Frac}(k[X])$, the $k$-algebra homomorphism $k[X] \to F$, $P(X) \mapsto P(X^p)$, extends uniquely to a $k$-algebra endomorphism $\varphi : F \to F$ with $\varphi(X) = X^p$.
+
+Suppose $X \in L$, so $X = \varphi(P/Q) = P(X^p)/Q(X^p)$ for some $P, Q \in k[X]$ with $Q \neq 0$. Clearing denominators in $k[X]$ gives $P(X^p) = X \, Q(X^p) \neq 0$. Taking polynomial degrees yields $p \deg P = 1 + p \deg Q$, which is impossible modulo $p$ since $p \ge 2$. Thus $X \notin L$.
+
+Because $\varphi$ is a ring homomorphism between fields, it is injective and induces a field isomorphism $e_{FL} : F \xrightarrow{\sim} L$ fixing $k$. We claim that $F / L$ is algebraic. Indeed, for any $R(X) = \sum_j c_j X^j \in k[X]$, the freshman's dream $(a + b)^p = a^p + b^p$ in characteristic $p$ gives
+\[
+  R(X)^p = \sum_j c_j^p X^{pj} = \varphi\!\Bigl(\sum_j c_j^p X^j\Bigr) \in L,
+\]
+and hence $(P/Q)^p = P^p / Q^p \in L$ for every $f = P/Q \in F$, so $f$ is a root of the monic polynomial $T^p - f^p \in L[T]$. Since $K$ is an algebraic closure of $F$ and $F / L$ is algebraic, $K$ is also an algebraic closure of $L$. By uniqueness of algebraic closures up to isomorphism, the field isomorphism $e_{FL} : F \xrightarrow{\sim} L$ extends to a field automorphism $\sigma_0 : K \xrightarrow{\sim} K$ satisfying $\sigma_0(\iota(f)) = \iota(e_{FL}(f))$ for all $f \in F$. For $c \in k$ we have $e_{FL}(c) = c$, so $\sigma_0 \in \Aut(K / k)$; for $f = X$ we have $\sigma_0(t) = \iota(\varphi(X)) = \iota(X^p) = t^p$.
+\end{proof}
+
+\begin{lemma}[Evaluation of the index on a partial Frobenius lift]\label{lem:eval}
+\formalref{\leandecl{Mathoverflow503569.insepExp\_\allowbreak{}partFrob}{539}}
+Every automorphism $\sigma_0 \in \Aut(K / k)$ satisfying $\sigma_0(t) = t^p$ has $\nu_{p,\{t\}}(\sigma_0) = -1$.
+\end{lemma}
+
+\begin{proof}
+Put $F_0 = k(t)$ and $F_1 \coloneqq \sigma_0(F_0) = k(\sigma_0(t)) = k(t^p) \subseteq F_0$. Applying~\eqref{eq:nu-ambient} with ambient field $M = F_0$ and using $e_p(F_0 / F_0) = 0$ yields
+\[
+  \nu_{p,\{t\}}(\sigma_0) = e_p(F_0 / F_0) - e_p(F_0 / F_1) = -v_p\bigl([F_0 : F_1]_i\bigr).
+\]
+Since $v_p(p) = 1$, it suffices to show that $[F_0 : F_1]_i = p$.
+
+First, $\{y \in K : y^p \in F_1\}$ is an intermediate field of $K / k$ (closed under addition by $(a + b)^p = a^p + b^p$ in characteristic $p$, closed under multiplication and inversion, and containing $k$ since $c^p \in k \subseteq F_1$) which contains $t$ (as $t^p \in F_1$). Therefore $x^p \in F_1$ for every $x \in F_0$, so $F_0 / F_1$ is purely inseparable, $(F_1)^{\mathrm{sep}}_{F_0} = F_1$, and $[F_0 : F_1]_i = [F_0 : F_1]$.
+
+Second, $F_0 = F_1(t)$ with $t^p = a_1 \in F_1$, and $t \notin F_1$: since $F_1 = k(t^p) = \iota(\varphi(F))$, membership $t = \iota(X) \in F_1$ would imply $X \in \varphi(F)$ by injectivity of $\iota$, contradicting Lemma~\ref{lem:lift}. We verify directly that the monic degree-$p$ polynomial $P(T) \coloneqq T^p - a_1 \in F_1[T]$ is irreducible over $F_1$. Suppose $P = g q$ in $F_1[T]$ with $\deg g = m$ and $1 \le m < p$; rescaling $g$ by its inverse leading coefficient, we may assume $g$ is monic. Over $F_0$, we have $P(T) = T^p - t^p = (T - t)^p$ in $F_0[T]$. Since $T - t$ is prime in $F_0[T]$ and $g$ is monic of degree $m$ dividing $(T - t)^p$, unique factorization forces $g(T) = (T - t)^m$ in $F_0[T]$. Comparing constant terms gives $(-t)^m = g(0) \in F_1$, whence $t^m \in F_1$ (regardless of the parity of $m$). Since $p$ is prime and $1 \le m < p$, we have $\gcd(m, p) = 1$; choosing $a, b \in \Z$ with $a m + b p = 1$ (and noting $t \neq 0$ because $t \notin F_1$), we obtain
+\[
+  t = t^{am + bp} = (t^m)^a (t^p)^b \in F_1,
+\]
+contradicting $t \notin F_1$. Hence $P(T)$ is irreducible over $F_1$ and is the minimal polynomial of $t$ over $F_1$, giving $[F_0 : F_1]_i = [F_1(t) : F_1] = \deg P = p$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:surj} and Corollary~\ref{cor:index-n}]
+By Lemma~\ref{lem:trans}, $K / k$ is transcendental and $K$ is algebraic over $k(t)$, so Theorem~\ref{thm:hom} defines a group homomorphism $\nu = \nu_{p,\{t\}} : \Aut(K / k) \to \Z$. By Lemmas~\ref{lem:lift} and~\ref{lem:eval}, there exists $\sigma_0 \in \Aut(K / k)$ with $\nu(\sigma_0) = -1$. For every $z \in \Z$, we then have $\nu(\sigma_0^{-z}) = (-z)(-1) = z$, so $\nu$ is surjective.
+
+For any integer $n \ge 1$, composing $\nu$ with the canonical surjection $\pi_n : \Z \twoheadrightarrow \Z / n\Z$ yields a surjective group homomorphism $\psi_n = \pi_n \circ \nu : \Aut(K / k) \twoheadrightarrow \Z / n\Z$. Its kernel $H_n \coloneqq \ker \psi_n = \nu^{-1}(n\Z)$ is a normal subgroup of $\Aut(K / k)$, and by the first isomorphism theorem $\Aut(K / k) / H_n \cong \Z / n\Z$, so $H_n$ has finite index $[\Aut(K / k) : H_n] = |\Z / n\Z| = n$. When $n \ge 2$, we have $[\Aut(K / k) : H_n] = n > 1 = [\Aut(K / k) : \Aut(K / k)]$, so $H_n \neq \Aut(K / k)$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:mo}]
+Fix any prime $p$ (in the Lean formalization, $p = 2$) and let $k_0 = \overline{\F_p}$ be an algebraic closure of $\F_p = \Z / p\Z$ and $K_0 = \overline{k_0(t)}$ an algebraic closure of $k_0(t)$. Then both $k_0$ and $K_0$ are algebraically closed fields of characteristic $p$, the extension $K_0 / k_0$ is not algebraic by Lemma~\ref{lem:trans}, and Corollary~\ref{cor:index-n} with $n = 2$ yields a proper normal subgroup $H_2 \lhd \Aut(K_0 / k_0)$ of finite index $2$ (for which $\sigma_0 \notin H_2$).
+
+In dependent type theory with independent universe parameters $u$ and $v$ for $k : \mathrm{Type}\ u$ and $K : \mathrm{Type}\ v$, both $k_0$ and $K_0$ live in $\mathrm{Type}\ 0$; applying \lcode{ULift.$\{u\}$} to $k_0$ and \lcode{ULift.$\{v\}$} to $K_0$ transports the field structures, algebraic closedness, non-algebraicity of the extension, and the automorphism group via a canonical group isomorphism $\Aut(\mathrm{ULift}(K_0) / \mathrm{ULift}(k_0)) \cong \Aut(K_0 / k_0)$, along which the preimage of $H_2$ is a proper subgroup of finite index $2$ for arbitrary universes $u, v$.
+\end{proof}
+
+\section{Formal Verification in Lean 4}\label{sec:formal}
+
+The proof is formalized in a single 1,034-line Lean~4 file, \lcode{Mathoverflow503569.lean}, built against Mathlib using only nine standard algebraic imports covering algebraic closures, towers of purely inseparable extensions, rational function fields and their degrees, subgroup index, $p$-adic valuations on $\N$, prime fields $\Z / p\Z$, and universe lifting for fields.
+
+\begin{table}[t]
+\centering
+\caption{Alignment between statements in this paper and Lean~4 declarations in \lcode{Mathoverflow503569.lean} (namespace \lcode{Mathoverflow503569}).}\label{tab:lean}
+\small
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{3.6in}l@{}}
+\toprule
+Paper reference & Lean~4 declaration & Line \\
+\midrule
+Lemma~\ref{lem:insep}(a),(b)  & \lcode{interInsepDeg\_\allowbreak{}refl}, \lcode{interInsepDeg\_\allowbreak{}mul}, \lcode{insepExp\_\allowbreak{}add} & 77, 89, 110 \\
+Lemma~\ref{lem:insep}(c)      & \lcode{interInsepDeg\_\allowbreak{}map}, \lcode{insepExp\_\allowbreak{}map}                                           & 122, 155 \\
+Lemma~\ref{lem:findim}        & \lcode{isAlgebraic\_\allowbreak{}map}, \lcode{finiteDimensional\_\allowbreak{}of\_\allowbreak{}le\_\allowbreak{}adjoin\_\allowbreak{}finset} & 161, 183 \\
+Theorem~\ref{thm:hom}(i)      & \lcode{relInsepVal}, \lcode{relInsepVal\_\allowbreak{}eq\_\allowbreak{}of\_\allowbreak{}le}                           & 243, 251 \\
+Theorem~\ref{thm:hom}(ii)     & \lcode{relInsepHom}                                                                                                   & 284 \\
+Lemma~\ref{lem:trans}         & \lcode{not\_\allowbreak{}isAlgebraic\_\allowbreak{}transClosure}, \lcode{isAlgebraic\_\allowbreak{}adjoin\_\allowbreak{}transGen} & 368, 427 \\
+Lemma~\ref{lem:lift}          & \lcode{ratFuncPartFrob}, \lcode{X\_\allowbreak{}notMem\_\allowbreak{}partFrob\_\allowbreak{}fieldRange}, \lcode{exists\_\allowbreak{}partFrobAut} & 452, 497, 794 \\
+Lemma~\ref{lem:eval}          & \lcode{insepExp\_\allowbreak{}partFrob}                                                                               & 539 \\
+Theorem~\ref{thm:surj}        & \lcode{exists\_\allowbreak{}surjective\_\allowbreak{}hom\_\allowbreak{}to\_\allowbreak{}int}                          & 853 \\
+Corollary~\ref{cor:index-n}   & \lcode{exists\_\allowbreak{}normal\_\allowbreak{}subgroup\_\allowbreak{}of\_\allowbreak{}index}                       & 873 \\
+Corollary~\ref{cor:index-n}   & \lcode{exists\_\allowbreak{}proper\_\allowbreak{}finiteIndex\_\allowbreak{}normal\_\allowbreak{}subgroup}             & 893 \\
+Theorem~\ref{thm:mo}          & \lcode{isAlgClosed\_\allowbreak{}ulift}, \lcode{mathoverflow\_\allowbreak{}503569}                                    & 927, 948 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:lean} records the declaration-level alignment. Two minor formalization details are worth noting: (i) because intermediate-field inclusions $L \subseteq M$ do not carry a global \lcode{Algebra L M} instance when multiple towers coexist, \lcode{interInsepDeg} binds \lcode{(IntermediateField.inclusion h).toAlgebra} locally and derives \lcode{IsScalarTower} by definitional equality; and (ii) the main theorem \lcode{mathoverflow\_\allowbreak{}503569} is fully universe-polymorphic in independent levels \lcode{u} and \lcode{v}, using standard Mathlib definitions (\lcode{Field}, \lcode{Algebra}, \lcode{IsAlgClosed}, \lcode{Algebra.IsAlgebraic}, \lcode{AlgEquiv}, \lcode{Subgroup.FiniteIndex}) with zero custom definitions in its statement. Every theorem compiles with zero \lcode{sorry}, zero \lcode{decide} or \lcode{native\_\allowbreak{}decide}, zero heartbeat overrides, and depends exclusively on \lcode{propext}, \lcode{Classical.choice}, and \lcode{Quot.sound}, as verified independently by \lcode{comparator} against the 62-line specification \lcode{Challenge.lean}.
+
+\begin{thebibliography}{99}
+
+\bibitem{EL97}
+D.~M.~Evans and D.~Lascar,
+\emph{The automorphism group of the field of complex numbers is complete},
+in \emph{The Model Theory of Groups and Automorphism Groups} (Blaubeuren, 1995),
+London Math.\ Soc.\ Lecture Note Ser., vol.~244,
+Cambridge Univ.\ Press, Cambridge, 1997, pp.~115--125.
+
+\bibitem{La92}
+D.~Lascar,
+\emph{Les automorphismes d'un ensemble fortement minimal},
+J.\ Symbolic Logic \textbf{57} (1992), no.~1, 238--251.
+
+\bibitem{La97}
+D.~Lascar,
+\emph{The group of automorphisms of the field of complex numbers leaving fixed the algebraic numbers is simple},
+in \emph{The Model Theory of Groups and Automorphism Groups} (Blaubeuren, 1995),
+London Math.\ Soc.\ Lecture Note Ser., vol.~244,
+Cambridge Univ.\ Press, Cambridge, 1997, pp.~110--114.
+
+\bibitem{MO503569}
+MathOverflow user \texttt{bm3253},
+\emph{Finite index subgroups of transcendental Galois groups},
+MathOverflow Question~503569 (November 2025),
+\url{https://mathoverflow.net/questions/503569}.
+
+\bibitem{Ro07}
+M.~Rovinsky,
+\emph{Automorphism groups of fields, and their representations},
+Russian Math.\ Surveys \textbf{62} (2007), no.~6, 1121--1185.
+
+\end{thebibliography}
+
+\end{document}

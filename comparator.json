@@ -1,0 +1,17 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "Mathoverflow503569.mathoverflow_503569",
+    "Mathoverflow503569.exists_surjective_hom_to_int",
+    "Mathoverflow503569.exists_normal_subgroup_of_index",
+    "Mathoverflow503569.exists_proper_finiteIndex_normal_subgroup"
+  ],
+  "definition_names": [],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}
